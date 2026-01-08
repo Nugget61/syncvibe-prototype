@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncVibe Prototype</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f4f8; color: #333; margin: 0; padding: 20px; }
+        h1 { text-align: center; color: #4a90e2; }
+        .container { max-width: 800px; margin: auto; }
+        .user-card { background: white; border-radius: 12px; padding: 20px; margin: 20px 0; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .score { font-size: 24px; font-weight: bold; color: #4a90e2; }
+        .details { margin-top: 10px; font-size: 14px; }
+        .tag { background: #e0efff; padding: 5px 10px; border-radius: 20px; margin: 5px; display: inline-block; }
+        header { background: #4a90e2; color: white; padding: 40px; text-align: center; border-radius: 12px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SyncVibe</h1>
+        <p>Sync Your Life: Connect on Interests, Skills, Time, and Work Vibes</p>
+    </header>
+    <div class="container">
+        <h2>Matches for Alice (You)</h2>
+        <div id="matches"></div>
+    </div>
+
+    <script>
+        const users = [
+            { name: "Alice", interests: ["hiking (intermediate)", "photography (advanced)", "cooking (beginner)"], availability: ["Monday", "Tuesday", "Wednesday", "Thursday"], job_keywords: ["freelance", "photographer", "creative"] },
+            { name: "Bob", interests: ["hiking (beginner)", "photography (beginner)", "running (intermediate)"], availability: ["Friday", "Saturday", "Sunday"], job_keywords: ["software", "developer", "tech"] },
+            { name: "Charlie", interests: ["hiking (intermediate)", "photography (advanced)"], availability: ["Monday", "Wednesday", "Friday"], job_keywords: ["graphic", "designer", "creative"] },
+            { name: "Dana", interests: ["cooking (advanced)"], availability: ["Monday", "Tuesday", "Wednesday", "Thursday"], job_keywords: ["chef", "cooking"] },
+            { name: "Eve", interests: ["hiking (intermediate)", "photography (advanced)", "cooking (intermediate)"], availability: ["Monday", "Tuesday", "Wednesday", "Thursday"], job_keywords: ["freelance", "photographer"] }
+        ];
+
+        function jaccard(set1, set2) {
+            const intersection = new Set([...set1].filter(x => set2.has(x))).size;
+            const union = new Set([...set1, ...set2]).size;
+            return union === 0 ? 0 : intersection / union;
+        }
+
+        function calculateMatch(query, match) {
+            const interestScore = jaccard(new Set(query.interests), new Set(match.interests)) * 100;
+            const availOverlap = (new Set(query.availability).intersection(new Set(match.availability)).size / query.availability.length) * 100;
+            const primary = interestScore * 0.6 + availOverlap * 0.4;
+            const jobScore = jaccard(new Set(query.job_keywords), new Set(match.job_keywords)) * 100;
+            const total = primary * 0.7 + jobScore * 0.2 + 5; // Bonus
+            return { score: total.toFixed(1), interest: interestScore.toFixed(0), avail: availOverlap.toFixed(0), job: jobScore.toFixed(0) };
+        }
+
+        const queryUser = users[0];
+        const matches = users.slice(1).map(u => ({ ...u, match: calculateMatch(queryUser, u) }));
+        matches.sort((a, b) => b.match.score - a.match.score);
+
+        const matchesDiv = document.getElementById('matches');
+        matches.forEach(m => {
+            const card = document.createElement('div');
+            card.className = 'user-card';
+            card.innerHTML = `
+                <h3>${m.name} <span class="score">${m.match.score}% Vibe Match</span></h3>
+                <p><strong>Shared Interests:</strong> ${m.interests.join(', ')}</p>
+                <p><strong>Availability Overlap:</strong> ${m.match.avail}%</p>
+                <p><strong>Job Synergy:</strong> ${m.match.job}%</p>
+                <div class="details">
+                    ${m.interests.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                </div>
+                <button onclick="alert('Chat with ${m.name}? In a real app, open chat!')">Connect</button>
+            `;
+            matchesDiv.appendChild(card);
+        });
+    </script>
+</body>
+</html>
